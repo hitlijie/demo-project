@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>客户设备清单 · 私密下载</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./download.js" defer></script>
+</head>
+<body>
+  <main>
+    <div class="eyebrow"><span class="dot"></span> 客户设备清单 · 私密交付</div>
+    <h1>把整理好的清单<br>保存到手机。</h1>
+    <p class="lead">文件已完成整理。输入本次对话提供的下载密钥，文件将在您的浏览器内解密，不会发送给其他服务。</p>
+    <section class="card" aria-labelledby="file-title">
+      <div class="file-icon" aria-hidden="true">XLSX</div>
+      <div class="file-info">
+        <h2 id="file-title">在网设备清单 TM-AC 与 UPS</h2>
+        <p>20261204 · Excel 工作簿 · 含设备下钻明细</p>
+      </div>
+      <form id="download-form">
+        <label for="download-key">下载密钥</label>
+        <p id="key-hint" class="hint">从本次对话复制整段密钥，再粘贴到这里。密钥不会保存在此页面。</p>
+        <div class="key-field">
+          <input id="download-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+            aria-describedby="key-hint" placeholder="粘贴下载密钥" required>
+          <button type="button" class="reveal" id="reveal-key" aria-label="显示下载密钥" aria-pressed="false">显示</button>
+        </div>
+        <button type="submit" class="primary" id="prepare-button">解密并准备下载 <span aria-hidden="true">↓</span></button>
+      </form>
+      <p role="status" aria-live="polite" id="status">文件以加密形式保存。只有持有密钥的人才能解密。</p>
+      <div id="ready" hidden>
+        <a id="download-link" class="download" download="customer_equipment_20261204.xlsx">保存 Excel 文件 ↓</a>
+        <button type="button" class="secondary" id="share-button" hidden>通过系统分享菜单保存</button>
+        <p class="hint">iPhone：可在分享菜单选择“存储到‘文件’”。如果内置浏览器没有响应，请在 Safari 或系统浏览器中打开本页面后重试。</p>
+      </div>
+    </section>
+    <section class="notes" aria-label="使用说明">
+      <h2>下载后如何使用</h2>
+      <p>打开“客户汇总”，点击非零设备数量可以定位明细。手机阅读器对透视表的支持可能不同；原生透视表下钻建议在桌面版 Excel 中使用。</p>
+      <p>归属不一致的设备仍单列待确认，没有强行合并。原始附件未修改。</p>
+    </section>
+    <footer>页面无第三方脚本、统计或外部数据服务。请勿转发下载密钥。</footer>
+  </main>
+</body>
+</html>

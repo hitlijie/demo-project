@@ -1,0 +1,6 @@
+*.xlsx
+*.zip
+*.key
+*secret*
+*download-key*
+.env*
