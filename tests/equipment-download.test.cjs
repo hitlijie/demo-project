@@ -48,10 +48,13 @@ test("page uses local assets, no storage, and a separate user-gesture download",
   assert.ok(html.includes('name="viewport"'));
   assert.ok(html.includes('id="download-link"'));
   assert.ok(html.includes('aria-live="polite"'));
+  assert.ok(html.includes('rel="icon" href="data:,"'));
   assert.ok(html.includes('form-action \'none\''));
   assert.ok(!/https?:\/\//.test(html + js));
   assert.ok(!/localStorage|sessionStorage|document\.cookie|console\./.test(js));
   assert.ok(js.includes('credentials: "same-origin"'));
   assert.ok(js.includes('keyInput.value = ""'));
+  assert.ok(js.includes('keyInput.addEventListener("invalid"'));
+  assert.ok(js.includes("十六进制字符（0–9、a–f）"));
   assert.ok(!/\.click\(\)/.test(js));
 });

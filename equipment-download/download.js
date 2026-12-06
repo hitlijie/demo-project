@@ -34,12 +34,17 @@ keyInput.addEventListener("input", () => {
   statusMessage.textContent = "文件以加密形式保存。只有持有密钥的人才能解密。";
 });
 
+keyInput.addEventListener("invalid", () => {
+  clearPreparedFile();
+  statusMessage.textContent = "请先粘贴本次对话提供的下载密钥。";
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearPreparedFile();
   const encoded = keyInput.value.replace(/\s+/g, "");
   if (!/^[a-fA-F0-9]{64}$/.test(encoded)) {
-    statusMessage.textContent = "密钥应为完整的 64 位英文字母和数字，请重新复制本次对话中的密钥。";
+    statusMessage.textContent = "密钥应为完整的 64 位十六进制字符（0–9、a–f），请重新复制本次对话中的密钥。";
     return;
   }
   if (!globalThis.crypto?.subtle) {
