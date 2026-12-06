@@ -1,7 +1,7 @@
 {
   "name": "demo-project",
   "install": "[ ! -d '/agent/repos/demo-project' ] || cd '/agent/repos/demo-project' || exit $?\nbash .cursor/cloud-agent-install.sh",
-  "start": "bash .cursor/start.sh",
+  "start": "[ ! -d '/agent/repos/demo-project' ] || cd '/agent/repos/demo-project' || exit $?\nbash .cursor/start.sh",
   "ports": [
     {
       "name": "static preview",
