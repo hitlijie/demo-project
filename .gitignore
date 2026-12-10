@@ -25,3 +25,8 @@ dist-ssr
 
 # local
 .DS_Store
+
+demo-*.png
+demo-*.webm
+dist/
+
