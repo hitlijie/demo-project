@@ -195,17 +195,20 @@ export function findCandidates(
   row: EquipmentRow,
   catalog: PriceItem[],
   limit = 8,
+  options?: { exactCodeOnly?: boolean },
 ): MatchCandidate[] {
-  if (row.matchedCode) {
+  if (options?.exactCodeOnly && row.matchedCode) {
     const exact = catalog.find((i) => i.code === row.matchedCode);
     if (exact) {
       return [{ item: exact, score: 1000, reasons: ["服务编码精确匹配"] }];
     }
   }
 
+  // Rematch should ignore a previously selected code so grade/parts changes re-score.
+  const searchRow = { ...row, matchedCode: "" };
   const scored: MatchCandidate[] = [];
   for (const item of catalog) {
-    const m = scoreMatch(row, item);
+    const m = scoreMatch(searchRow, item);
     if (m) scored.push(m);
   }
   scored.sort(
@@ -217,7 +220,25 @@ export function findCandidates(
 export function applyBestMatch(
   row: EquipmentRow,
   catalog: PriceItem[],
+  options?: { exactCodeOnly?: boolean },
 ): EquipmentRow {
+  if (options?.exactCodeOnly && row.matchedCode) {
+    const exact = catalog.find((i) => i.code === row.matchedCode);
+    if (exact) {
+      return {
+        ...row,
+        matchedCode: exact.code,
+        matchedDescription: exact.description,
+        unit: exact.unit || "",
+        unitPrice: exact.listPrice,
+        special: exact.special || "",
+        matchStatus: exact.special ? "非标" : "已匹配",
+        note: "服务编码精确匹配",
+        category: exact.category,
+      };
+    }
+  }
+
   const cands = findCandidates(row, catalog, 5);
   if (!cands.length) {
     return {

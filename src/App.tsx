@@ -130,7 +130,11 @@ export default function App() {
       return;
     }
     setError("");
-    setRows(imported.map((r) => applyBestMatch(r, book.items)));
+    setRows(
+      imported.map((r) =>
+        applyBestMatch(r, book.items, { exactCodeOnly: Boolean(r.matchedCode) }),
+      ),
+    );
   }
 
   function showCandidates(row: EquipmentRow) {
