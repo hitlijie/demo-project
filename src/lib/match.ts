@@ -19,7 +19,7 @@ function tokenize(text: string): string[] {
   const parts = n.split(/[^a-z0-9\u4e00-\u9fff.+~>=<]+/i).filter(Boolean);
   const extras: string[] = [];
   for (const p of parts) {
-    const m = p.match(/[a-z]+|\d+(?:\.\d+)?/gi);
+    const m = p.match(/[a-z]+|\d+(?:\.\d+)?|[a-z]+\d+/gi);
     if (m && m.length > 1) extras.push(...m.map((x) => x.toLowerCase()));
   }
   return [...new Set([...parts, ...extras])].filter((t) => t.length >= 2);
@@ -33,6 +33,61 @@ function partsLabel(item: PriceItem): string {
   if (item.partsIncluded === true) return "包备件";
   if (item.partsIncluded === false) return "不包备件";
   return "";
+}
+
+function extractNumber(text: string): number | null {
+  const m = String(text).match(/(\d+(?:\.\d+)?)/);
+  return m ? Number(m[1]) : null;
+}
+
+function hasStandaloneToken(hay: string, token: string): boolean {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![0-9.a-z])${escaped}(?![0-9.a-z])`, "i").test(hay);
+}
+
+function capacityFits(hay: string, capacityRaw: string): {
+  hit: boolean;
+  exact: boolean;
+  soft: boolean;
+} {
+  const capNorm = normalize(capacityRaw);
+  if (!capNorm) return { hit: false, exact: false, soft: false };
+  // Avoid "500" matching inside "5000"
+  if (hasStandaloneToken(hay, capNorm)) {
+    return { hit: true, exact: true, soft: false };
+  }
+
+  const n = extractNumber(capacityRaw);
+  if (n == null) return { hit: false, exact: false, soft: false };
+
+  const ranges = [...hay.matchAll(/(\d+(?:\.\d+)?)[~～\-](\d+(?:\.\d+)?)/g)];
+  for (const r of ranges) {
+    const a = Number(r[1]);
+    const b = Number(r[2]);
+    if (n >= Math.min(a, b) && n <= Math.max(a, b)) {
+      return { hit: true, exact: false, soft: true };
+    }
+  }
+
+  // Compact ranges like NXL400-599
+  const compact = [...hay.matchAll(/([a-z]*)(\d+(?:\.\d+)?)[~～\-](\d+(?:\.\d+)?)/gi)];
+  for (const r of compact) {
+    const a = Number(r[2]);
+    const b = Number(r[3]);
+    if (n >= Math.min(a, b) && n <= Math.max(a, b)) {
+      return { hit: true, exact: false, soft: true };
+    }
+  }
+
+  const ge = [...hay.matchAll(/(?:>=|≥)(\d+(?:\.\d+)?)/g)];
+  for (const m of ge) {
+    if (n >= Number(m[1])) return { hit: true, exact: false, soft: true };
+  }
+
+  const bare = new RegExp(`(?<![0-9.])${n}(?![0-9.])`);
+  if (bare.test(hay)) return { hit: true, exact: true, soft: false };
+
+  return { hit: false, exact: false, soft: false };
 }
 
 export function scoreMatch(
@@ -59,10 +114,9 @@ export function scoreMatch(
   if (row.serviceLevel) {
     const lv = levelOf(item);
     if (!lv) {
-      // accessory / inspection only — lower priority unless query mentions them
-      score -= 5;
+      score -= 12;
     } else if (lv === row.serviceLevel) {
-      score += 40;
+      score += 45;
       reasons.push(`维保等级:${row.serviceLevel}`);
     } else {
       return null;
@@ -73,9 +127,9 @@ export function scoreMatch(
     const pl = partsLabel(item);
     if (item.category === "TM") {
       if (!pl) {
-        score -= 8;
+        score -= 10;
       } else if (pl === row.partsIncluded) {
-        score += 25;
+        score += 30;
         reasons.push(row.partsIncluded);
       } else {
         return null;
@@ -83,44 +137,43 @@ export function scoreMatch(
     }
   }
 
-  const tokens = tokenize(`${row.model} ${row.capacity}`);
+  const modelTokens = tokenize(row.model);
+  if (!modelTokens.length) return null;
+
   let hit = 0;
-  for (const t of tokens) {
+  for (const t of modelTokens) {
+    // require token boundary-ish match to avoid nxl -> nxlmss over-matching without credit distinction
     if (hay.includes(t)) {
       hit += 1;
-      score += Math.min(18, 6 + t.length);
+      score += Math.min(22, 8 + t.length);
     }
   }
-  if (tokens.length && hit === 0) return null;
-  if (tokens.length) {
-    reasons.push(`关键词命中 ${hit}/${tokens.length}`);
+  if (hit === 0) return null;
+  reasons.push(`型号关键词 ${hit}/${modelTokens.length}`);
+
+  // Prefer cleaner family names: penalize extra family words not in query
+  const productTokens = tokenize(item.productKey).filter(
+    (t) => !/^\d+$/.test(t) && !["ups", "cooling", "pdu"].includes(t),
+  );
+  const unused = productTokens.filter(
+    (t) => !modelTokens.some((m) => t.includes(m) || m.includes(t)),
+  );
+  if (unused.length) {
+    score -= Math.min(24, unused.length * 6);
   }
 
   if (row.capacity) {
-    const cap = normalize(row.capacity);
-    if (cap && hay.includes(cap)) {
-      score += 20;
-      reasons.push(`容量:${row.capacity}`);
+    const fit = capacityFits(hay, row.capacity);
+    if (fit.exact) {
+      score += 35;
+      reasons.push(`容量精确:${row.capacity}`);
+    } else if (fit.soft) {
+      score += 28;
+      reasons.push(`容量落在型号区间`);
     } else {
-      // numeric capacity range soft match, e.g. 100 in 80-120
-      const num = row.capacity.match(/(\d+(?:\.\d+)?)/);
-      if (num) {
-        const n = Number(num[1]);
-        const ranges = [...hay.matchAll(/(\d+(?:\.\d+)?)[~～\-](\d+(?:\.\d+)?)/g)];
-        for (const r of ranges) {
-          const a = Number(r[1]);
-          const b = Number(r[2]);
-          if (n >= Math.min(a, b) && n <= Math.max(a, b)) {
-            score += 18;
-            reasons.push(`容量落在区间 ${r[1]}-${r[2]}`);
-            break;
-          }
-        }
-        if (hay.includes(`>=${num[1]}`) || hay.includes(`≥${num[1]}`)) {
-          score += 12;
-          reasons.push("容量匹配下限");
-        }
-      }
+      // capacity provided but not reflected in item — heavy penalty
+      score -= 40;
+      reasons.push("容量未匹配");
     }
   }
 
@@ -129,7 +182,12 @@ export function scoreMatch(
     reasons.push(item.special);
   }
 
-  if (score < 20) return null;
+  // Prefer main maintenance SKUs over accessory/inspection if model looks like equipment
+  if (/巡检|耗材|报告|服务费|人工费/.test(item.description)) {
+    score -= 15;
+  }
+
+  if (score < 25) return null;
   return { item, score, reasons };
 }
 
@@ -150,7 +208,9 @@ export function findCandidates(
     const m = scoreMatch(row, item);
     if (m) scored.push(m);
   }
-  scored.sort((a, b) => b.score - a.score || a.item.code.localeCompare(b.item.code));
+  scored.sort(
+    (a, b) => b.score - a.score || a.item.code.localeCompare(b.item.code),
+  );
   return scored.slice(0, limit);
 }
 
