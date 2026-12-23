@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   if (identity instanceof Response) return identity;
   if (!allowsClickNavigation(request)) {
     return Response.json(
-      { error: "请从链接打开，而不是用脚本或嵌入页面触发" },
+      { error: "请从链接打开，不能用图片或脚本触发" },
       { status: 403, headers: { "cache-control": "no-store" } },
     );
   }

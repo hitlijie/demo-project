@@ -1,9 +1,16 @@
+const BLOCKED_DESTINATIONS = new Set([
+  "image",
+  "script",
+  "style",
+  "font",
+  "audio",
+  "video",
+  "track",
+]);
+
 export function allowsClickNavigation(request: Request): boolean {
-  const mode = request.headers.get("sec-fetch-mode");
-  const dest = request.headers.get("sec-fetch-dest");
-  if (mode && mode !== "navigate") return false;
-  if (dest && dest !== "document") return false;
-  return true;
+  const dest = request.headers.get("sec-fetch-dest")?.trim().toLowerCase() ?? "";
+  return dest === "" || !BLOCKED_DESTINATIONS.has(dest);
 }
 
 export function allowsSameOriginWrite(request: Request): boolean {
