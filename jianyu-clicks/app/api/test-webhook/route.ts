@@ -1,5 +1,6 @@
 import { requireIdentity } from "../../../cursor/identity";
 import { allowsSameOriginWrite } from "../../../src/lib/guard";
+import { testWebhookAllowed } from "../../../src/lib/rate";
 import { postWebhook } from "../../../src/lib/webhook";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,13 @@ export async function POST(request: Request) {
     return Response.json(
       { ok: false, error: "拒绝跨站请求" },
       { status: 403, headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  if (!testWebhookAllowed(identity.sub.slice(0, 200))) {
+    return Response.json(
+      { ok: false, error: "点得太快了，请稍后再试" },
+      { status: 429, headers: { "cache-control": "private, no-store" } },
     );
   }
 

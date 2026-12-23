@@ -3,6 +3,7 @@ import { recordClick } from "../../src/lib/clicks";
 import { validateDestination } from "../../src/lib/destination";
 import { cleanText } from "../../src/lib/fields";
 import { allowsClickNavigation } from "../../src/lib/guard";
+import { clickRecordingAllowed } from "../../src/lib/rate";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,8 +27,19 @@ export async function GET(request: Request) {
     );
   }
 
+  const viewerSub = identity.sub.slice(0, 200);
   try {
-    await recordClick(identity.sub.slice(0, 200), identity.stage, {
+    if (!(await clickRecordingAllowed(viewerSub, identity.stage))) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: destination.href,
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        },
+      });
+    }
+    await recordClick(viewerSub, identity.stage, {
       itemId: cleanText(params.get("id"), 64),
       title: cleanText(params.get("title"), 300),
       url: destination.href,
