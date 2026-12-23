@@ -3,7 +3,7 @@ import { getIdentity } from "../cursor/identity";
 import { listClicks } from "../src/lib/clicks";
 import { safeJianyuHref } from "../src/lib/destination";
 import { displayText, formatShanghai, webhookLabel } from "../src/lib/format";
-import { webhookKeyConfigured } from "../src/lib/webhook";
+import { webhookKeyConfigured, webhookUrlConfigured } from "../src/lib/webhook";
 import { TestWebhookButton } from "./test-button";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ export const runtime = "nodejs";
 export default async function HomePage() {
   const identity = await getIdentity(await headers());
   const keyConfigured = webhookKeyConfigured();
+  const urlConfigured = webhookUrlConfigured();
   let total = 0;
   let clicks: Awaited<ReturnType<typeof listClicks>>["clicks"] = [];
   let loadError = false;
@@ -60,12 +61,11 @@ export default async function HomePage() {
             </article>
             <article className="card webhook">
               <div>
-                <span>通知密钥</span>
-                <strong>{keyConfigured ? "已配置" : "未配置"}</strong>
+                <span>例程通知</span>
+                <strong>{urlConfigured && keyConfigured ? "已就绪" : "未配齐"}</strong>
                 <p>
-                  {keyConfigured
-                    ? "点击会通知你的例程。密钥只留在服务端。"
-                    : "在密钥卡片填写 WEBHOOK_KEY。这是例程的发送密钥，不要贴到聊天里。"}
+                  通知地址 WEBHOOK_URL：{urlConfigured ? "已配置" : "未配置"}。发送密钥 WEBHOOK_KEY：
+                  {keyConfigured ? "已配置" : "未配置"}。两项都在应用密钥里填写后，点击才会通知例程。没配地址时，点击仍会打开剑鱼原文。密钥不要贴到聊天里。
                 </p>
               </div>
               <TestWebhookButton />

@@ -24,6 +24,12 @@ export async function POST(request: Request) {
   }
 
   const result = await postWebhook({ action: "ping" }, 8000);
+  if (result.code === "no_url") {
+    return Response.json(
+      { ok: false, error: "WEBHOOK_URL 未配置" },
+      { status: 200, headers: { "cache-control": "private, no-store" } },
+    );
+  }
   if (result.code === "no_key") {
     return Response.json(
       { ok: false, error: "WEBHOOK_KEY 未配置" },

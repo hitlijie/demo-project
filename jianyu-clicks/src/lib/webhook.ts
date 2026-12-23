@@ -1,8 +1,5 @@
 import "server-only";
 
-const DEFAULT_WEBHOOK_URL =
-  "https://api2.cursor.sh/automations/webhook/16a74178-a587-5471-9050-6d6db4ad3d17";
-
 export type WebhookCall = {
   code: string;
   httpStatus: number | null;
@@ -12,24 +9,36 @@ export function webhookKeyConfigured(): boolean {
   return (process.env.WEBHOOK_KEY?.trim() ?? "") !== "";
 }
 
-function webhookEndpoint(): string {
+export function webhookUrlConfigured(): boolean {
+  return (process.env.WEBHOOK_URL?.trim() ?? "") !== "";
+}
+
+function webhookEndpoint(): string | null {
   const configured = process.env.WEBHOOK_URL?.trim() ?? "";
-  return configured !== "" ? configured : DEFAULT_WEBHOOK_URL;
+  return configured !== "" ? configured : null;
 }
 
 export async function postWebhook(body: unknown, timeoutMs: number): Promise<WebhookCall> {
-  const key = process.env.WEBHOOK_KEY?.trim() ?? "";
-  if (key === "") return { code: "no_key", httpStatus: null };
+  const endpoint = webhookEndpoint();
+  if (endpoint == null) return { code: "no_url", httpStatus: null };
 
   let target: URL;
   try {
-    target = new URL(webhookEndpoint());
+    target = new URL(endpoint);
   } catch {
     return { code: "bad_url", httpStatus: null };
   }
-  if (target.protocol !== "https:" || target.username !== "" || target.password !== "") {
+  if (
+    target.protocol !== "https:" ||
+    target.hostname === "" ||
+    target.username !== "" ||
+    target.password !== ""
+  ) {
     return { code: "bad_url", httpStatus: null };
   }
+
+  const key = process.env.WEBHOOK_KEY?.trim() ?? "";
+  if (key === "") return { code: "no_key", httpStatus: null };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

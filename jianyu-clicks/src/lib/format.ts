@@ -20,6 +20,7 @@ export function webhookLabel(status: string): { text: string; tone: "ok" | "warn
   if (status.startsWith("ok:")) {
     return { text: `已送达 ${status.slice(3)}`, tone: "ok" };
   }
+  if (status === "no_url") return { text: "未配置地址", tone: "warn" };
   if (status === "no_key") return { text: "未配置密钥", tone: "warn" };
   if (status === "timeout") return { text: "超时", tone: "warn" };
   if (status === "pending") return { text: "发送中", tone: "muted" };
